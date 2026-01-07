@@ -1,56 +1,101 @@
-<script>
-async function fetchMatches() {
-    const container = document.getElementById('matches-container');
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buzsport - مباريات اليوم</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --primary: #38bdf8;
+            --text: #f1f5f9;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { text-align: center; color: var(--primary); }
+        .refresh-btn {
+            display: block; margin: 10px auto; padding: 10px 20px;
+            background: var(--primary); border: none; border-radius: 8px;
+            color: #000; font-weight: bold; cursor: pointer;
+        }
+        #matches { max-width: 500px; margin: 0 auto; }
+        .card {
+            background: var(--card-bg); border-radius: 12px;
+            padding: 15px; margin-bottom: 15px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            border: 1px solid #334155;
+        }
+        .league { font-size: 0.8rem; color: #94a3b8; text-align: center; margin-bottom: 10px; }
+        .match-info { display: flex; justify-content: space-between; align-items: center; }
+        .team { flex: 1; text-align: center; font-weight: bold; }
+        .time-box { flex: 0.5; text-align: center; color: var(--primary); }
+        .status-tag { 
+            display: inline-block; padding: 2px 8px; border-radius: 4px; 
+            font-size: 0.7rem; background: #334155; margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
 
-    // API عامة (مباريات اليوم) – بلا توكن
-    const apiUrl = 'https://site.api.espn.com/apis/v2/sports/soccer/all/scoreboard';
+    <h1>⚽ مباريات اليوم</h1>
+    <button class="refresh-btn" onclick="fetchMatches()">🔄 تحديث المباريات</button>
+    <div id="matches">⏳ جاري التحميل...</div>
 
-    try {
-        const response = await fetch(apiUrl);
-        const data = await response.json();
+    <script>
+        // حط هنا الرابط ديال Google Apps Script اللي صايبنا
+        const apiUrl = 'https://script.google.com/macros/s/AKfycby-XXXXX/exec'; 
 
-        container.innerHTML = '';
+        const arabicNames = {
+            'Arsenal FC': 'أرسنال', 'Liverpool FC': 'ليفربول',
+            'Manchester City FC': 'مان سيتي', 'Real Madrid CF': 'ريال مدريد',
+            'FC Barcelona': 'برشلونة', 'FC Bayern München': 'بايرن ميونخ'
+        };
 
-        if (!data.events || data.events.length === 0) {
-            container.innerHTML = '<div class="loading">لا توجد مباريات اليوم</div>';
-            return;
+        async function fetchMatches() {
+            const box = document.getElementById('matches');
+            box.innerHTML = "⏳ جاري جلب الماتشات...";
+            
+            try {
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+                
+                if (!data.matches || data.matches.length === 0) {
+                    box.innerHTML = "⚠️ لا توجد مباريات ملعوبة اليوم.";
+                    return;
+                }
+
+                box.innerHTML = '';
+                data.matches.forEach(match => {
+                    const home = arabicNames[match.homeTeam.name] || match.homeTeam.name;
+                    const away = arabicNames[match.awayTeam.name] || match.awayTeam.name;
+                    const time = new Date(match.utcDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    
+                    box.innerHTML += `
+                        <div class="card">
+                            <div class="league">${match.competition.name}</div>
+                            <div class="match-info">
+                                <div class="team">${home}</div>
+                                <div class="time-box">
+                                    <div>${time}</div>
+                                    <div class="status-tag">${match.status === 'TIMED' ? 'لم تبدأ' : 'مباشر'}</div>
+                                </div>
+                                <div class="team">${away}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                box.innerHTML = "❌ خطأ في الاتصال. تأكد من رابط Script.";
+            }
         }
 
-        data.events.forEach(event => {
-            const match = event.competitions[0];
-            const home = match.competitors.find(t => t.homeAway === 'home');
-            const away = match.competitors.find(t => t.homeAway === 'away');
-
-            const matchTime = new Date(event.date).toLocaleTimeString('ar-MA', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false
-            });
-
-            const html = `
-                <div class="match-card">
-                    <div class="team">
-                        <img src="${home.team.logo}">
-                        <span>${home.team.displayName}</span>
-                    </div>
-                    <div class="info">
-                        <div class="league">${event.leagues[0].name}</div>
-                        <div class="time">${matchTime}</div>
-                        <div class="status-badge">${event.status.type.description}</div>
-                    </div>
-                    <div class="team">
-                        <img src="${away.team.logo}">
-                        <span>${away.team.displayName}</span>
-                    </div>
-                </div>
-            `;
-            container.insertAdjacentHTML('beforeend', html);
-        });
-
-    } catch (e) {
-        container.innerHTML = '<div class="loading">وقع خطأ، عاود حدّث الصفحة</div>';
-    }
-}
-
-fetchMatches();
-</script>
+        fetchMatches();
+    </script>
+</body>
+</html>
